@@ -123,6 +123,41 @@ def expected(bench):
     ft = load(bench, "foundry_template_dup.json") or {}
     ck = load(bench, "checkov_summary.json") or {}
     cp = load(bench, "claim_precision.json") or {}
+
+    # --- the two labs -------------------------------------------------------
+    # lab_cells.json stores per-cell records and no counts, so every figure
+    # below is derived here and the artifact cannot disagree with itself.
+    lc = load(bench, "lab_cells.json") or {}
+    tk_cells = ((lc.get("takeover_lab") or {}).get("cells")) or []
+    sh_recs = ((lc.get("sharing_lab") or {}).get("records")) or []
+    # exploit.py writes matches_expectation; persistence.py writes booleans
+    # instead, so a cell without the field is counted apart rather than read
+    # as a cell that failed.
+    tk_matched = sum(1 for c in tk_cells if c.get("matches_expectation") is True)
+    tk_nofield = sum(1 for c in tk_cells if c.get("matches_expectation") is None)
+    sh_states = {(r.get("cell"), r.get("runtime_version"), r.get("direct_grant"))
+                 for r in sh_recs}
+
+    def _reversals(records):
+        """How many times control gave way to treatment and back.
+
+        One state per (cell, version, direct_grant); a policy-only cell cannot
+        take part because it does not raise the runtime version. The sequence
+        is read in version order and overlapping control, treatment, control
+        triples are counted.
+        """
+        seen, seq = set(), []
+        for r in sorted(records, key=lambda x: int(x.get("runtime_version") or 0)):
+            if r.get("direct_grant"):
+                continue
+            key = (r.get("cell"), r.get("runtime_version"))
+            if key in seen:
+                continue
+            seen.add(key)
+            seq.append(r.get("cell"))
+        return sum(1 for i in range(len(seq) - 2)
+                   if seq[i] == "control" and seq[i + 1] == "treatment"
+                   and seq[i + 2] == "control")
     rows = cp.get("rows", [])
 
     stored_keys = ("ApiKey", "CustomKeys", "AccessKey", "AccountKey", "PAT",
@@ -265,6 +300,20 @@ def expected(bench):
                                    or None, "checkov_summary"),
         "nClaims":              (len(rows) or None, "claim_precision"),
         "nClaimsWithPrecision": (sum(1 for r in rows if r.get("precision") is not None) or None, "claim_precision"),
+
+        # --- the two labs -----------------------------------------------
+        "nTakeoverLabCells":        (len(tk_cells) or None, "lab_cells"),
+        "nTakeoverLabMatched":      (tk_matched or None, "lab_cells"),
+        "nTakeoverLabNoMatchField": (tk_nofield or None, "lab_cells"),
+        "nSharingLabRecords":       (len(sh_recs) or None, "lab_cells"),
+        "nSharingLabMatched":       (sum(1 for r in sh_recs
+                                         if r.get("matches_expectation")) or None,
+                                     "lab_cells"),
+        "nSharingLabGuardClean":    (sum(1 for r in sh_recs
+                                         if r.get("live_matches_intent")) or None,
+                                     "lab_cells"),
+        "nSharingLabStates":        (len(sh_states) or None, "lab_cells"),
+        "nSharingLabReversals":     (_reversals(sh_recs) or None, "lab_cells"),
     }
 
 

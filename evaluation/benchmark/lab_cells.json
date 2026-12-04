@@ -1,0 +1,236 @@
+{
+ "generated_utc": "2026-12-04T07:35:26+00:00",
+ "note": "Cell verdicts from the lab runs of 2026-12-04. The per-call records stay in each lab's runs/ directory, which .gitignore covers, so this file is what a published figure is read from. Account identifiers are removed. No count is stored: a figure is derived from the lists below, so this file cannot disagree with itself.",
+ "takeover_lab": {
+  "date": "2026-12-04",
+  "cells": [
+   {
+    "cell": "positive-control",
+    "expected": "allowed",
+    "verdict": "allowed",
+    "matches_expectation": true,
+    "definition_changed": false,
+    "simulation_decision": null,
+    "target_role": "arn:aws:iam::<account>:role/apt-takeover-ptk67991eb8-execB",
+    "record": "run-positive-control-20261204T064922.json"
+   },
+   {
+    "cell": "control",
+    "expected": "denied",
+    "verdict": "denied",
+    "matches_expectation": true,
+    "definition_changed": false,
+    "simulation_decision": "implicitDeny",
+    "target_role": "arn:aws:iam::<account>:role/apt-takeover-ptk67991eb8-execB",
+    "record": "run-control-20261204T064947.json"
+   },
+   {
+    "cell": "treatment",
+    "expected": "allowed",
+    "verdict": "allowed",
+    "matches_expectation": true,
+    "definition_changed": true,
+    "simulation_decision": "allowed",
+    "target_role": "arn:aws:iam::<account>:role/apt-takeover-ptk67991eb8-execB",
+    "record": "run-treatment-20261204T065012.json"
+   },
+   {
+    "cell": "recheck",
+    "expected": "denied",
+    "verdict": "denied",
+    "matches_expectation": true,
+    "definition_changed": false,
+    "simulation_decision": "implicitDeny",
+    "target_role": "arn:aws:iam::<account>:role/apt-takeover-ptk67991eb8-execB",
+    "record": "run-recheck-20261204T065037.json"
+   },
+   {
+    "cell": "name-condition",
+    "expected": "allowed",
+    "verdict": "allowed",
+    "matches_expectation": true,
+    "definition_changed": null,
+    "simulation_decision": "allowed",
+    "target_role": "arn:aws:iam::<account>:role/BedrockAgentCore-apt-ptk67991eb8-execC",
+    "record": "run-name-condition-20261204T065104.json"
+   },
+   {
+    "cell": "gain",
+    "expected": "gain",
+    "verdict": "gain",
+    "matches_expectation": true,
+    "definition_changed": null,
+    "simulation_decision": null,
+    "target_role": "arn:aws:iam::<account>:role/apt-takeover-ptk67991eb8-execB",
+    "record": "run-gain-20261204T065128.json"
+   },
+   {
+    "cell": "effect",
+    "expected": "canary returned",
+    "verdict": "canary returned",
+    "matches_expectation": true,
+    "definition_changed": null,
+    "simulation_decision": null,
+    "target_role": "arn:aws:iam::<account>:role/apt-takeover-ptk67991eb8-execB",
+    "record": "run-effect-20261204T065213.json"
+   },
+   {
+    "cell": "falsification",
+    "expected": "allowed",
+    "verdict": "allowed",
+    "matches_expectation": true,
+    "definition_changed": true,
+    "simulation_decision": null,
+    "target_role": "arn:aws:iam::<account>:role/apt-takeover-ptk67991eb8-execB",
+    "record": "run-falsification-20261204T065240.json"
+   },
+   {
+    "cell": "persistence",
+    "expected": "persists",
+    "verdict": "persists with the victim's data",
+    "matches_expectation": null,
+    "definition_changed": null,
+    "simulation_decision": null,
+    "target_role": "arn:aws:iam::<account>:role/BedrockAgentCore-apt-ptk67991eb8-execC",
+    "record": "run-persistence-20261204T065310.json",
+    "outcome_fields": {
+     "planted_code_answered": true,
+     "canary_returned_after_eviction": true,
+     "canary_reachable_by_attacker_directly": "implicitDeny"
+    },
+    "schema_note": "written by persistence.py, which records its outcome as booleans rather than as an expectation match"
+   }
+  ]
+ },
+ "sharing_lab": {
+  "date": "2026-12-04",
+  "records": [
+   {
+    "cell": "control",
+    "at": "2026-12-04T07:05:09.885042+00:00",
+    "expected": "blocked",
+    "verdict": "blocked",
+    "matches_expectation": true,
+    "same_role": false,
+    "runtime_version": "1",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-control-20261204T180514.json"
+   },
+   {
+    "cell": "treatment",
+    "at": "2026-12-04T07:07:00.211236+00:00",
+    "expected": "reached",
+    "verdict": "reached",
+    "matches_expectation": true,
+    "same_role": true,
+    "runtime_version": "2",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-treatment-20261204T180704.json"
+   },
+   {
+    "cell": "control",
+    "at": "2026-12-04T07:08:23.410762+00:00",
+    "expected": "blocked",
+    "verdict": "blocked",
+    "matches_expectation": true,
+    "same_role": false,
+    "runtime_version": "3",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-control-20261204T180827.json"
+   },
+   {
+    "cell": "falsification",
+    "at": "2026-12-04T07:09:27.908961+00:00",
+    "expected": "reached",
+    "verdict": "reached",
+    "matches_expectation": true,
+    "same_role": false,
+    "runtime_version": "3",
+    "live_matches_intent": true,
+    "direct_grant": true,
+    "record": "run-falsification-20261204T180932.json"
+   },
+   {
+    "cell": "control",
+    "at": "2026-12-04T07:10:07.399357+00:00",
+    "expected": "blocked",
+    "verdict": "blocked",
+    "matches_expectation": true,
+    "same_role": false,
+    "runtime_version": "3",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-control-20261204T181011.json"
+   },
+   {
+    "cell": "treatment",
+    "at": "2026-12-04T07:12:29.634373+00:00",
+    "expected": "reached",
+    "verdict": "reached",
+    "matches_expectation": true,
+    "same_role": true,
+    "runtime_version": "4",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-treatment-20261204T181234.json"
+   },
+   {
+    "cell": "treatment",
+    "at": "2026-12-04T07:14:40.988466+00:00",
+    "expected": "reached",
+    "verdict": "reached",
+    "matches_expectation": true,
+    "same_role": true,
+    "runtime_version": "4",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-treatment-20261204T181445.json"
+   },
+   {
+    "cell": "control",
+    "at": "2026-12-04T07:18:00.283807+00:00",
+    "expected": "blocked",
+    "verdict": "blocked",
+    "matches_expectation": true,
+    "same_role": false,
+    "runtime_version": "5",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-control-20261204T181804.json"
+   },
+   {
+    "cell": "control",
+    "at": "2026-12-04T07:19:49.689401+00:00",
+    "expected": "blocked",
+    "verdict": "blocked",
+    "matches_expectation": true,
+    "same_role": false,
+    "runtime_version": "5",
+    "live_matches_intent": true,
+    "direct_grant": false,
+    "record": "run-control-20261204T181953.json"
+   },
+   {
+    "cell": "falsification",
+    "at": "2026-12-04T07:21:00.150899+00:00",
+    "expected": "reached",
+    "verdict": "reached",
+    "matches_expectation": true,
+    "same_role": false,
+    "runtime_version": "5",
+    "live_matches_intent": true,
+    "direct_grant": true,
+    "record": "run-falsification-20261204T182104.json"
+   }
+  ],
+  "state_key": [
+   "cell",
+   "runtime_version",
+   "direct_grant"
+  ],
+  "state_note": "A cell transition destroys and recreates the conditional role, so the runtime version rises. Two records sharing a state are one deployment measured twice. A policy change does not raise the version, which is why direct_grant is part of the key."
+ }
+}

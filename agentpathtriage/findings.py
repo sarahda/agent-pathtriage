@@ -209,12 +209,38 @@ def resource_lines(tfdir):
 
 
 def arn_index(state):
-    """ARN -> (type, name), so a finding about an ARN can be put on a line."""
+    """ARN, declared name or ARN tail -> (type, name), so a finding can be placed.
+
+    A configuration that has not been applied has no real ARNs. The state the
+    HCL reader produces carries the name expression as written, so a principal
+    arrives here as `${var.stack_name}-orchestrator-execution-role` rather than
+    as an ARN. Indexing the ARN alone therefore located nothing in any template
+    whose role names come from a variable, which is most of them: on the AWS
+    multi-agent sample every finding fell back to the first file in the
+    directory and said so, which is honest and useless. SARIF carries that
+    fallback to a code scanning tab, where it annotates a file that has nothing
+    to do with the finding.
+
+    ARN keys are set first so they win where a declared name collides with one,
+    and the first resource to claim a key keeps it.
+    """
     out = {}
+    aliases = {}
     for r in state.get("values", {}).get("root_module", {}).get("resources", []):
-        arn = (r.get("values") or {}).get("arn")
-        if isinstance(arn, str) and arn not in out:
-            out[arn] = (r.get("type"), r.get("name"))
+        key = (r.get("type"), r.get("name"))
+        values = r.get("values") or {}
+        arn = values.get("arn")
+        if isinstance(arn, str) and arn:
+            out.setdefault(arn, key)
+            tail = (arn.rsplit("/", 1)[-1] if "/" in arn
+                    else arn.rsplit(":", 1)[-1])
+            if tail and tail != arn:
+                aliases.setdefault(tail, key)
+        declared = values.get("name")
+        if isinstance(declared, str) and declared:
+            aliases.setdefault(declared, key)
+    for alias, key in aliases.items():
+        out.setdefault(alias, key)
     return out
 
 
