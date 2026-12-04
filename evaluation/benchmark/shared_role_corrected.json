@@ -80,7 +80,14 @@
    "expression": "local.blueprints",
    "why": "built by a for expression over something else",
    "role_arn_expression": "aws_iam_role.agent[each.key].arn"
+  },
+  {
+   "template": "mongodb-partners__config-driven-agents-agentcore-atlas/terraform",
+   "block": "agents",
+   "expression": "local.agents",
+   "why": "built by a for comprehension over fileset(), so the collection is not written in the template",
+   "role_arn_expression": "aws_iam_role.agent_runtime.arn"
   }
  ],
- "rule": "a fan out counts only when the collection is written in the template. A role argument indexed by the iterator gives each runtime its own role and is not a shared one."
+ "rule": "a fan out counts only when the collection is written in the template as a literal, and only when it can yield more than one runtime. A role argument indexed by the iterator gives each runtime its own role and is not a shared one. Three clauses decide it. First, a for_each or count that can yield at most one runtime is conditional creation rather than a fan out, so local.is_docker ? [1] : [] and local.runtime_enabled ? 1 : 0 do not count. Second, written in the template means a literal collection, so a for comprehension or a fileset over files on disk does not count even when the local is declared here. Third, a role argument carrying each. or count.index is per runtime and not shared. An implementation that applies the first sentence without the three clauses reaches 22 templates rather than 7, so the clauses are part of the rule and not commentary on it."
 }

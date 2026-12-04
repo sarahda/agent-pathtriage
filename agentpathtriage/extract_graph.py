@@ -269,17 +269,24 @@ def _takeover_cache_file():
     file the same table is rebuilt hundreds of times. The file is keyed by the
     versions it was derived from, so an upgrade invalidates it rather than
     silently serving a stale table.
+
+    Returns None when either version cannot be read. Writing a file keyed
+    "none" was the earlier behaviour and it defeated the whole point: a table
+    derived without botocore was then served to a run that had botocore, and
+    the key said nothing about which was which. A stored judgement has to
+    carry the identity of whatever made it, so with no identity there is no
+    file and the table is simply recomputed.
     """
     try:
         import botocore
         bv = botocore.__version__
     except Exception:
-        bv = "none"
+        return None
     try:
         from importlib.metadata import version
         pv = version("policy_sentry")
     except Exception:
-        pv = "none"
+        return None
     d = pathlib.Path(__file__).resolve().parent / "data"
     d.mkdir(parents=True, exist_ok=True)
     return d / f"takeover_actions.botocore-{bv}.policy_sentry-{pv}.json"
@@ -287,7 +294,7 @@ def _takeover_cache_file():
 
 def _load_takeover_cache():
     f = _takeover_cache_file()
-    if f.is_file():
+    if f is not None and f.is_file():
         try:
             raw = json.loads(f.read_text())
             return {k: [(a, set(t) if t is not None else None, tuple(d), c, w)
@@ -299,6 +306,8 @@ def _load_takeover_cache():
 
 def _save_takeover_cache(table):
     f = _takeover_cache_file()
+    if f is None:
+        return
     try:
         f.write_text(json.dumps(
             {k: [[a, sorted(t) if t is not None else None, list(d), c, w]

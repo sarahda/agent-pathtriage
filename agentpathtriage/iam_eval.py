@@ -17,15 +17,20 @@ What this module decides:
     is what the provider does and what act-scope.md already promised
   - NotAction and NotResource, because IAM-Vulnerable ships an exploitable NotAction
     case and ignoring the form silently turns it into a miss
-  - conditions are recorded, not evaluated. A statement carrying conditions still
-    grants, and the grant is tagged conditional so a caller can report it separately
-    instead of pretending the condition was checked.
+  - conditions are tested for satisfiability, not evaluated against a request. Most
+    condition keys depend on a request that does not exist at analysis time, so what
+    is decided here is narrower: can an attacker ever satisfy this condition at all.
+    A condition that can never hold makes its statement dead, and reading a dead
+    statement as a grant is a false positive. The grant is also tagged conditional so
+    a caller can report it separately.
 
 Scope limits, stated rather than implied:
-  - permission boundaries, SCPs and session policies are not read
-  - condition keys are not evaluated, so a conditional allow is reported as an allow
-    with `conditional=True`
+  - permission boundaries, SCPs, RCPs and session policies are not read
+  - condition keys are not evaluated against request context. An undecidable
+    condition is treated as satisfiable, which over-approximates allows rather than
+    missing them, and the allow carries `conditional=True`
   - resource-based policies are handled only where the caller passes them in
+  - cross-account requests are read from one side only
 """
 import fnmatch
 import re
