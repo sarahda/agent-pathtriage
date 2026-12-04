@@ -53,8 +53,8 @@ def is_admin(ix, principal, auth_resources):
     return CONTROL_PLANE in auth_resources or ix.is_admin_managed(principal)
 
 
-def build(state):
-    G, ix = X.build(state)
+def build(state, managed=None):
+    G, ix = X.build(state, managed)
     R.enable_delegations(G, ix)
     universe = R.build_universe(ix)
     cache = {}
@@ -100,7 +100,12 @@ def build(state):
                      1 if unconditional else 0),
         })
     findings.sort(key=lambda f: f["rank"], reverse=True)
-    return findings, shared, ix
+    # Candidates that failed only on a dependent action. extract_graph
+    # records them rather than dropping them, and until now nothing outside
+    # the census scripts read them, so the distance this tool measures was
+    # absent from its own output.
+    blocked = G.graph.get("blocked_takeovers") or []
+    return findings, shared, ix, blocked
 
 
 def chain_text(w):
@@ -207,8 +212,17 @@ def main():
     ap.add_argument("--state", required=True)
     ap.add_argument("--json")
     ap.add_argument("--md")
+    ap.add_argument("--expand-managed", nargs="?", const="default",
+                    dest="expand_managed", metavar="SNAPSHOT",
+                    help="expand AWS managed policies from a snapshot, so a "
+                         "role attaching one is credited with what it grants")
     a = ap.parse_args()
-    findings, shared, _ = build(json.load(open(a.state)))
+    managed = None
+    if a.expand_managed:
+        import managed_policies as MP
+        snap = MP.load(a.expand_managed, required=True)
+        managed = snap.statements
+    findings, shared, _, _ = build(json.load(open(a.state)), managed)
     text = render(findings, shared)
     print(text)
     if a.json:

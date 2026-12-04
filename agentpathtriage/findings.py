@@ -24,7 +24,7 @@ Leaving the chain out is deliberate in both directions: putting it in would
 make every old finding reappear whenever an unrelated hand-off was added
 somewhere else in the template, and a baseline that cries wolf gets deleted.
 
-The six rules, and which of them a CI run fails on:
+The seven rules, and which of them a CI run fails on:
 
   APT001  delegation-escalation     fail   the contribution: reach that exists
                                            only because of a hand-off
@@ -40,6 +40,10 @@ The six rules, and which of them a CI run fails on:
                                            under its own identity. A policy
                                            linter finds these. Reported for
                                            completeness and attributed as such
+
+  APT007  blocked-takeover          fail   the principal can already rewrite
+                                           another identity's deputy, and only
+                                           one missing grant stops it
 
 APT005 and APT006 do not fail a run. Neither is this project's claim, and
 neither is on its own a defect.
@@ -110,11 +114,26 @@ RULES = {
                 "too; it is included so the delegation findings above can be "
                 "read as the part that needed this tool.",
     },
+    "APT007": {
+        "name": "blocked-takeover",
+        "short": "Takeover of another identity's deputy, one grant short",
+        "level": "error",
+        "help": "The principal is already allowed the call that replaces what "
+                "another identity's deputy runs and the role it runs as. AWS "
+                "requires a further permission for that call, and the "
+                "configuration does not grant it over the target role, so the "
+                "path does not complete today. Every one of those further "
+                "permissions can be added by one statement in an identity "
+                "policy, so what holds the path shut is a single grant rather "
+                "than a decision anyone made. Narrow the call itself, by "
+                "resource or by condition, instead of relying on the missing "
+                "grant.",
+    },
 }
 
 # The rules a CI run fails on. APT005 and APT006 are reported and do not fail,
 # which is what keeps the exit code meaning what it meant before these existed.
-FAILING = ("APT001", "APT002", "APT003", "APT004")
+FAILING = ("APT001", "APT002", "APT003", "APT004", "APT007")
 
 BASELINE_FORMAT = "agentpathtriage/baseline/1"
 
@@ -256,11 +275,11 @@ def _shared_execution_roles(ix):
     return {r: sorted(a) for r, a in by_role.items() if len(a) > 1}
 
 
-def collect(state, tfdir=None):
+def collect(state, tfdir=None, managed=None):
     """Every finding in this state, flattened, named and located."""
     import report as RP
 
-    rows, shared_trust, ix = RP.build(state)
+    rows, shared_trust, ix, blocked = RP.build(state, managed)
     loc = Locator(tfdir)
     index = arn_index(state)
     out = []
@@ -338,6 +357,26 @@ def collect(state, tfdir=None):
             f"Anything able to make that service act can choose among them.",
             loc.of_arn(roles[0], index),
             service=service, roles=roles)
+
+    # The distance this tool measures, as a finding rather than a number
+    # in a paper. A candidate here is not exploitable today, and the
+    # message says so; what makes it worth failing a run is that the
+    # only thing holding it shut is one grant nobody decided to withhold.
+    for b in blocked:
+        missing = sorted(b.get("missing_dependent_actions") or [])
+        add("APT007",
+            fingerprint("APT007", b["principal"], b["target_role"],
+                        b["action"], *missing),
+            f"{_short(b['principal'])} is allowed {b['action']} on "
+            f"{_short(b['resource'])}, which sets what that deputy runs "
+            f"and the role it runs as. AWS also requires "
+            f"{', '.join(missing) or 'a further permission'} over "
+            f"{_short(b['target_role'])}, and the configuration does not "
+            f"grant it, so the path is one statement short of completing.",
+            loc.of_arn(b["principal"], index),
+            principal=b["principal"], target_role=b["target_role"],
+            action=b["action"], resource=b["resource"],
+            missing_dependent_actions=missing, distance=1)
 
     out.sort(key=lambda f: (f["rule"], f["fingerprint"]))
     return out

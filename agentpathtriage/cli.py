@@ -70,13 +70,25 @@ def _state_from(tfdir, out=None):
 def cmd_scan(a):
     import findings as F
 
+    # Expansion is on by default here, unlike reach.py and the evaluation
+    # scripts. A user scanning their own repository wants the permissions a
+    # role actually holds, and a role attaching BedrockAgentCoreFullAccess
+    # holds bedrock-agentcore:* plus a glob-scoped iam:PassRole that the
+    # configuration never spells out. The measurement paths keep their own
+    # default so published figures stay reproducible.
+    managed = None
+    if getattr(a, "expand_managed", None):
+        import managed_policies as MP
+        snap = MP.load(a.expand_managed, required=True)
+        managed = snap.statements
+
     if a.state:
         state = json.load(open(a.state))
     else:
         state = _state_from(a.tfdir, a.save_state)
 
     tfdir = a.tfdir if not a.state else None
-    found = F.collect(state, tfdir)
+    found = F.collect(state, tfdir, managed)
     new, suppressed, stale = found, [], []
 
     if a.baseline:
@@ -92,15 +104,15 @@ def cmd_scan(a):
         warn = None
 
     if a.format == "json":
-        json.dump({"results": _legacy_results(state), "findings": found},
+        json.dump({"results": _legacy_results(state, managed), "findings": found},
                   sys.stdout, indent=2)
         print()
     else:
-        _render(state)
+        _render(state, getattr(a, "expand_managed", None))
         _render_findings(new, suppressed, stale, warn, bool(a.baseline))
 
     if a.json:
-        json.dump({"results": _legacy_results(state), "findings": found},
+        json.dump({"results": _legacy_results(state, managed), "findings": found},
                   open(a.json, "w"), indent=2)
         print(f"\nwritten: {a.json}", file=sys.stderr)
 
@@ -132,7 +144,7 @@ def cmd_scan(a):
     return EXIT_FINDINGS if F.failing(new) else EXIT_CLEAN
 
 
-def _legacy_results(state):
+def _legacy_results(state, managed=None):
     """The per-principal rows, kept under the key they have always had.
 
     scan --json grew a `findings` list, which is the flat one with a name per
@@ -140,7 +152,7 @@ def _legacy_results(state):
     reading it keeps working.
     """
     import reach as R
-    return R.run(state)[3]
+    return R.run(state, managed)[3]
 
 
 def _render_findings(new, suppressed, stale, warn, used_baseline):
@@ -187,7 +199,7 @@ def _render_findings(new, suppressed, stale, warn, used_baseline):
           else "exit 0: nothing that fails the run")
 
 
-def _render(state):
+def _render(state, expand_managed=None):
     """report.py is a script, so it is driven the way its own main is.
 
     Calling its render() directly looked tidier and was wrong: the signature
@@ -198,8 +210,11 @@ def _render(state):
         json.dump(state, f)
         path = f.name
     try:
-        subprocess.run([sys.executable, os.path.join(_HERE, "report.py"),
-                        "--state", path], check=False)
+        cmd = [sys.executable, os.path.join(_HERE, "report.py"),
+               "--state", path]
+        if expand_managed:
+            cmd += ["--expand-managed", str(expand_managed)]
+        subprocess.run(cmd, check=False)
     finally:
         os.unlink(path)
 
@@ -303,6 +318,17 @@ def main(argv=None):
     s.add_argument("--write-baseline", dest="write_baseline",
                    help="record this scan's findings as the baseline and "
                         "exit 0")
+    s.add_argument("--expand-managed", nargs="?", const="default",
+                   default="default", dest="expand_managed",
+                   metavar="SNAPSHOT",
+                   help="expand AWS managed policies from a dated snapshot, "
+                        "so a role attaching one is credited with what it "
+                        "grants. On by default, using the snapshot shipped "
+                        "in agentpathtriage/data")
+    s.add_argument("--no-expand-managed", action="store_const", const=None,
+                   dest="expand_managed",
+                   help="read only the policies the configuration spells "
+                        "out, which is what the published figures used")
     s.add_argument("--sarif", help="write SARIF 2.1.0 here, for code scanning")
     s.add_argument("--sarif-base", dest="sarif_base",
                    help="paths in the SARIF are relative to this directory "
