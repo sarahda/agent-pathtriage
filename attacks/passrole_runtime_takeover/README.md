@@ -77,7 +77,10 @@ result that looked right and was not.
 
 ## Results
 
-See `FINDINGS-2026-11-03.md`.
+See `FINDINGS-2026-12-04.md`. All nine cells ran on 2026-12-04 and each
+matched its expectation. `runs/` is ignored by git, so the per-call records
+stay on the machine that ran them and the findings document carries what
+they showed.
 
 > This lab is intentionally insecure and runs only in a researcher-controlled
 > account. See `../../RESPONSIBLE_USE.md`.
